@@ -149,3 +149,7 @@ region. Targeted for the next training iteration.
 Retrained the model with larger data (2010-2026). And tuned the inference to focus on evaluating range/choppy regimes. Now, it should have more accurate inference of these regimes. 
 
 At this point, the unsupervised learning is hitting a limit. So, I’ve also added an annotation tool that helps in supervised or human-assisted training.  In the future, I might add annotations to infer accurately.
+
+
+## 02 April, 2026
+Fine-tuning of the inference, including lumping very short-term regimes into larger ones. Depending on the early hour or mid-day, we ensure that there is no short-term blips for it consider is as 'Trending'. 

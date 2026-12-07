@@ -20,7 +20,7 @@ It is designed for **real-time regime detection** and **quantitative market stru
 * **Multi-Scale Regime Logic** — short, medium, and long-term smoothing with entropy-confidence filtering
 * **Context-Aware Transitions** — persistence governor to reduce spurious flips between regimes
 * **Production-Ready Integration** — easily connects with live data APIs (OpenAlgo, Upstox, etc.)
-* **Graceful Fallbacks** — handles early-session and insufficient-data scenarios without breaking scheduler
+* **Graceful Fallbacks** — handles early-session and insufficient-data scenarios without breaking the scheduler
 * **Diagnostics & Visualization** — supports clean visual overlays of market structure and regime segments
 
 ---
@@ -35,7 +35,7 @@ The hybrid model combines two complementary inference layers:
 
 2. **Wasserstein Layer (Distributional Geometry):**
    Clusters normalized market features (returns, volatility, momentum) using Wasserstein distance — a geometry-aware metric sensitive to the *shape* of price distributions.
-   It provides *structural validation* — whether a current feature distribution aligns with known regime archetypes.
+   It provides *structural validation*: it checks whether the current feature distribution aligns with known regime archetypes.
 
 3. **Hybrid Integration Logic:**
 
@@ -104,7 +104,7 @@ Transitional    0.080
 
 * Requires consistent feature scaling and windowed retraining.
 * Sensitive to drift — Wasserstein clusters may need periodic recalibration.
-* Increased compute vs standalone models.
+* Higher compute cost than either model on its own.
 
 ### **Why It Works Better**
 
@@ -122,13 +122,14 @@ Together they yield a regime map that is both *temporally coherent* and *geometr
 | **`hybrid_regime_infer.py`** | Core inference engine combining Wasserstein clustering and Gaussian HMM logic. Includes lazy model loading and multi-scale smoothing. |
 | **`hybrid_wes_hmm_trainer.py`** | Training module |
 | **`inference_plotter.py`**               | Diagnostic runner and visualizer. Fetches recent data, runs full inference, and plots regime labels.                                  |
-| **`usage_example.py`**               | Diagnostic runner and visualizer. Fetches recent data, runs full inference, and plots regime labels.                                  |
+| **`usage_example.py`**               | End-to-end integration example. Fetches live intraday data, computes features, runs hybrid inference on a schedule, and prints the current regime and segment summary. |
+| **`annotate_regime.py`**               | Interactive CLI for labelling regime segments by hand. Appends them to `data/regime_annotations.csv` for supervised HMM training. |
 | **`config.py`**                           | Stores API credentials and server details. Replace `YOUR_API_KEY` with your actual OpenAlgo key before running.                       |
 | **`data/`**                              | Contains pre-trained `.pkl` model files — HMM, Wasserstein centroids, and StandardScaler.                                             |
-| **`LICENSE`**                             | Legal license (Apache V2.0).                                                                                               |
+| **`LICENSE.md`**                          | License (Apache 2.0).                                                                                               |
 | **`README.md`**                           | This documentation.                                                                                                                   |
-| **`change_log.md`**                           | Version 2 change log with details on updates.                                                                                                                   |
-| **`Hybrid_Wasserstein_HMM_Regime_Detection.pdf`**                           | Paper describing the workings of the methodology         |
+| **`change_log.md`**                           | Version 2 changelog with details of the updates.                                                                                                                   |
+| **`Hybrid_Wasserstein_HMM_Regime_Detection.pdf`**                           | Paper describing the methodology.         |
 
 
 
@@ -162,7 +163,8 @@ Together they yield a regime map that is both *temporally coherent* and *geometr
 ## **Installation**
 
 ```bash
-git clone git@github.com:kratu/wess_hmm.git
+git clone https://github.com/kratu/wess_hmm.git
+cd wess_hmm
 
 # Install dependencies
 pip install -r requirements.txt
@@ -172,9 +174,9 @@ pip install -r requirements.txt
 
 ## **Configuration**
 
-All runtime settings are stored in `config.py`:
+All runtime settings are stored in `config.py`.
 
-For running usage_example.py replace this your OpenAlgo API_KEY
+Before running `usage_example.py`, replace `YOUR_API_KEY` with your OpenAlgo API key, or set the `OPENALGO_API_KEY` environment variable:
 
 ```python
 API_KEY  = os.getenv("OPENALGO_API_KEY", "YOUR_API_KEY")
@@ -200,14 +202,6 @@ This script:
 
 ---
 
-## **Changes**
-
-### **V2. Changelog**
-Refer to change_log document for detailed description on the changes made to Version 2.0 (26 February, 2026)
-
-
----
-
 ### **2. Integrate Into Trading Logic**
 
 A complete example is provided in **`usage_example.py`**.
@@ -215,9 +209,36 @@ It demonstrates:
 
 * Fetching 5-minute intraday data
 * Computing features (returns, ADX, ATR, slope, R², volatility)
-* Running Hybrid inference on live data
-* Falling back to 1m timeframe during early session
-* Printing current regime + segment summary in real time
+* Running hybrid inference on live data
+* Falling back to the 1-minute timeframe early in the session
+* Printing the current regime and segment summary in real time
+
+---
+
+## **Changes**
+
+### **V2 Changelog**
+
+Refer to [change_log.md](change_log.md) for a detailed description of the changes made in Version 2.0 (26 February 2026).
+
+---
+
+## **Add-on: Market Coherence Dashboard**
+
+**[market_coherence_dashboard](https://github.com/kratu/market_coherence_dashboard)** is a separate public repository that builds on this one.
+
+[![Market Coherence Dashboard](https://raw.githubusercontent.com/kratu/market_coherence_dashboard/main/mcs_dashboard_cover.png)](https://github.com/kratu/market_coherence_dashboard)
+
+It is a live terminal dashboard for intraday index futures (NIFTY by default) that answers a simple question: *is today's market structure clean enough to trust?*
+
+This repository tells you what regime the market is in *right now*. The dashboard adds a second layer on top: it tracks how *consistently* the market has behaved across the session.
+
+* Condenses persistence, stability, entropy and flip activity into a single **Market Structure Coherence Score (MCS)**, from −1 to +1
+* Maps the score to an actionable band: **TREND_CONFIDENT**, **BALANCED** or **DEFENSIVE**, so a strategy engine can trade with full confidence, apply soft constraints, or stand aside
+* Renders a **Market Coherence Matrix** in the terminal, with a routing verdict and a confidence percentage
+* Uses live OpenAlgo data and the same schedule layout as `usage_example.py`. It only displays results and never places orders.
+
+**Requires `wess_hmm`.** The dashboard does not include its own regime model. It uses the hybrid HMM + Wasserstein inference engine and the trained models in `data/` from this repository. Clone both repositories side by side (it looks for `../wess_hmm` by default, or set `WESS_HMM_PATH`).
 
 ---
 
@@ -238,8 +259,8 @@ It provides a reproducible framework to explore regime-aware trading, model vali
 
 ## **Common Issues**
 
-For the setup, ensure that SYMBOL is set and API_KEY is replaced with yours.
-If you running the inference_plotter on historical date, ensure it is not a market holiday.
+During setup, ensure that `SYMBOL` is set and `API_KEY` is replaced with your own key.
+If you are running `inference_plotter.py` on a historical date, ensure that it is not a market holiday.
 
 
 ---
@@ -266,7 +287,7 @@ Users are responsible for verifying correctness, suitability, and regulatory com
 
 ## **Citation**
 
-If you use this framework:
+If you use this framework, please cite:
 
 > **Hybrid Regime Inference: A Probabilistic-Distributional Model for Market Structure Detection (2025)**
 > [https://github.com/kratu/wess_hmm](https://github.com/kratu/wess_hmm)
@@ -276,9 +297,9 @@ If you use this framework:
 ## **Author & License**
 
 Developed by **Jeevan Jonas**
-Artist · UX  · Quant Designer
+Artist · UX · Quant Designer
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE.md)
 
 © 2025 Jeevan Jonas — Licensed under the Apache License, Version 2.0.  
 You may use, modify, and distribute this software under the terms of the Apache 2.0 License.  
